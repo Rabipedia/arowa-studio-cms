@@ -6,7 +6,6 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 export default {
     async computeQuote({
         items,
-        shippingMethodId,
         paymentMethod,
     }: {
         items: { variantId: string; quantity: number}[];
@@ -76,17 +75,18 @@ export default {
             })
         }
 
-        let shippingCost = 0;
-        let shippingMethodLabel: string | null = null;
-        if(shippingMethodId) {
-            const method = await strapi.db
-                .query("api::shipping-method.shipping-method")
-                .findOne({
-                    where: {documentId: shippingMethodId}
-                });
-            shippingCost = method?.cost ?? 0;
-            shippingMethodLabel = method?.name ?? null;
-        }
+        const configs = await strapi.db
+            .query("api::store-config.store-config")
+            .findMany({});
+        const config = configs[0];
+
+        const deliveryFee = Number(config?.deliveryFee ?? 0);
+        const freeDeliveryThreshold = config?.freeDeliveryThreshold;
+        const shippingCost =
+            freeDeliveryThreshold != null && subtotal >= Number(freeDeliveryThreshold)
+                ? 0
+                : deliveryFee;
+        const shippingMethodLabel = shippingCost > 0 ? "Delivery" : "Free delivery";
 
         const taxRate = await strapi.db
             .query("api::tax-rate.tax-rate")
@@ -96,10 +96,6 @@ export default {
 
         let codFee = 0;
         if(paymentMethod === "cash_on_delivery") {
-            const configs = await strapi.db
-                .query("api::store-config.store-config")
-                .findMany({});
-            const config = configs[0];
             codFee = config?.codFee ?? 0;
             const codMax =  config?.codMaxOrderValue;
             if(codMax != null && subtotal > codMax) {
