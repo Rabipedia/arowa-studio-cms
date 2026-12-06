@@ -19,6 +19,7 @@ export interface GuideSection extends Struct.ComponentSchema {
   attributes: {
     body: Schema.Attribute.RichText & Schema.Attribute.Required;
     heading: Schema.Attribute.String & Schema.Attribute.Required;
+    videoUrl: Schema.Attribute.String;
   };
 }
 

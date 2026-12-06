@@ -20,6 +20,16 @@
       "type": "decimal",
       "required": true,
       "default": 2500
+    },
+    "deliveryFee": {
+      "type": "decimal",
+      "required": true,
+      "default": 35
+    },
+    "freeDeliveryThreshold": {
+      "type": "decimal",
+      "required": true,
+      "default": 800
     }
   }
 }
